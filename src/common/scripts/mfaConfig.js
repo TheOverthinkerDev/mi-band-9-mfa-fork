@@ -3,6 +3,7 @@ import { MFA_ACCOUNTS } from "./totp"
 
 const STORAGE_KEY = "mfa_config_snapshot"
 export const DEFAULT_CATEGORY = "默认分类"
+export const RESPONSE_TYPE = "mfa_config_response"
 
 export function loadMfaAccounts(callback) {
   storage.get({
@@ -53,6 +54,29 @@ export function parseConfigSnapshot(rawPayload) {
     }
   } catch (error) {
     return null
+  }
+}
+
+export function parseConfigRequest(rawPayload) {
+  try {
+    const request = typeof rawPayload === "object" ? rawPayload : JSON.parse(rawPayload)
+    if (!request || request.type !== "mfa_config_request" || request.request !== "get_snapshot") {
+      return null
+    }
+    return request
+  } catch (error) {
+    return null
+  }
+}
+
+export function buildConfigResponse(request) {
+  return {
+    type: RESPONSE_TYPE,
+    version: 1,
+    request: "get_snapshot",
+    requestId: request && request.requestId ? String(request.requestId) : "",
+    sentAt: Date.now(),
+    snapshot: null
   }
 }
 

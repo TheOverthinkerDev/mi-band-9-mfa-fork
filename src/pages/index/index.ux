@@ -78,7 +78,9 @@ import {
   DEFAULT_CATEGORY,
   loadMfaAccounts,
   saveMfaAccounts,
-  parseConfigSnapshot
+  parseConfigSnapshot,
+  parseConfigRequest,
+  buildConfigResponse
 } from "../../common/scripts/mfaConfig"
 
 let phoneConnection = null
@@ -222,7 +224,13 @@ export default {
     try {
       phoneConnection = interconnect.instance()
       phoneConnection.onmessage = message => {
-        const snapshot = parseConfigSnapshot(this.extractPayload(message))
+        const payload = this.extractPayload(message)
+        const request = parseConfigRequest(payload)
+        if (request) {
+          this.sendConfigResponse(request)
+          return
+        }
+        const snapshot = parseConfigSnapshot(payload)
         if (!snapshot) {
           return
         }
@@ -231,6 +239,12 @@ export default {
           this.currentIndex = 0
           this.resetCategory()
         })
+      }
+      phoneConnection.onopen = () => {
+        this.connectionStatus = "已连接手机"
+      }
+      phoneConnection.onerror = () => {
+        this.connectionStatus = "手机连接异常"
       }
     } catch (error) {
       phoneConnection = null
@@ -245,6 +259,26 @@ export default {
       return message
     }
     return message.data || String(message)
+  },
+
+  sendConfigResponse(request) {
+    if (!phoneConnection) {
+      return
+    }
+    loadMfaAccounts(accounts => {
+      const response = buildConfigResponse(request)
+      response.snapshot = {
+        type: "mfa_config_snapshot",
+        version: 1,
+        sentAt: Date.now(),
+        configs: accounts
+      }
+      phoneConnection.send({
+        data: response,
+        success: () => {},
+        fail: () => {}
+      })
+    })
   },
 
   loadTheme() {
