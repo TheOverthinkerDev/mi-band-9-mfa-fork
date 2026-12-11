@@ -1,0 +1,323 @@
+<template>
+  <div class="page" onswipe="handleSwipe" style="background-color: {{ theme.pageBackground }}">
+    <div class="pin-view">
+      <text class="pin-title" style="color: {{ theme.title }}">{{ title }}</text>
+      <div class="pin-dots">
+        <div class="pin-dot" style="background-color: {{ pinDots[0] }}"></div>
+        <div class="pin-dot" style="background-color: {{ pinDots[1] }}"></div>
+        <div class="pin-dot" style="background-color: {{ pinDots[2] }}"></div>
+        <div class="pin-dot" style="background-color: {{ pinDots[3] }}"></div>
+      </div>
+      <text class="pin-message" style="color: {{ pinMessageColor }}">{{ pinMessage }}</text>
+      <div class="pin-pad">
+        <div class="pin-row">
+          <div class="pin-key" onclick="pressDigit('1')" style="background-color: {{ theme.buttonBackground }}">
+            <text class="pin-key-text" style="color: {{ theme.title }}">1</text>
+          </div>
+          <div class="pin-key" onclick="pressDigit('2')" style="background-color: {{ theme.buttonBackground }}">
+            <text class="pin-key-text" style="color: {{ theme.title }}">2</text>
+          </div>
+          <div class="pin-key" onclick="pressDigit('3')" style="background-color: {{ theme.buttonBackground }}">
+            <text class="pin-key-text" style="color: {{ theme.title }}">3</text>
+          </div>
+        </div>
+        <div class="pin-row">
+          <div class="pin-key" onclick="pressDigit('4')" style="background-color: {{ theme.buttonBackground }}">
+            <text class="pin-key-text" style="color: {{ theme.title }}">4</text>
+          </div>
+          <div class="pin-key" onclick="pressDigit('5')" style="background-color: {{ theme.buttonBackground }}">
+            <text class="pin-key-text" style="color: {{ theme.title }}">5</text>
+          </div>
+          <div class="pin-key" onclick="pressDigit('6')" style="background-color: {{ theme.buttonBackground }}">
+            <text class="pin-key-text" style="color: {{ theme.title }}">6</text>
+          </div>
+        </div>
+        <div class="pin-row">
+          <div class="pin-key" onclick="pressDigit('7')" style="background-color: {{ theme.buttonBackground }}">
+            <text class="pin-key-text" style="color: {{ theme.title }}">7</text>
+          </div>
+          <div class="pin-key" onclick="pressDigit('8')" style="background-color: {{ theme.buttonBackground }}">
+            <text class="pin-key-text" style="color: {{ theme.title }}">8</text>
+          </div>
+          <div class="pin-key" onclick="pressDigit('9')" style="background-color: {{ theme.buttonBackground }}">
+            <text class="pin-key-text" style="color: {{ theme.title }}">9</text>
+          </div>
+        </div>
+        <div class="pin-row">
+          <div class="pin-key pin-key-empty"></div>
+          <div class="pin-key" onclick="pressDigit('0')" style="background-color: {{ theme.buttonBackground }}">
+            <text class="pin-key-text" style="color: {{ theme.title }}">0</text>
+          </div>
+          <div class="pin-key" onclick="pressDelete" style="background-color: {{ theme.buttonBackground }}">
+            <text class="pin-key-small" style="color: {{ theme.title }}">Del</text>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+import router from "@system.router"
+import storage from "@system.storage"
+import { tapFeedback } from "../../common/scripts/feedback"
+import {
+  PIN_LENGTH,
+  matchesPin,
+  lockSeconds,
+  afterFailure,
+  afterSuccess,
+  createPinState,
+  makeSalt
+} from "../../common/scripts/pinLogic"
+import { loadPinState, savePinState, clearPinState } from "../../common/scripts/pinStore"
+
+const THEME_STORAGE_KEY = "bandotp_dark_mode"
+
+const LIGHT_THEME = {
+  pageBackground: "#F7F5F2",
+  title: "#263238",
+  action: "#0F8C6C",
+  progressTrack: "#E7ECEE",
+  buttonBackground: "#EAF4F0"
+}
+
+const DARK_THEME = {
+  pageBackground: "#000000",
+  title: "#EDF5F1",
+  action: "#6ED5B7",
+  progressTrack: "#34413E",
+  buttonBackground: "#273631"
+}
+
+// Steps: "current" (prove you know the PIN), "new", "repeat".
+export default {
+  protected: {
+    // "set" to turn the lock on or change the PIN, "off" to turn it off.
+    mode: "set"
+  },
+
+  private: {
+    step: "new",
+    title: "New PIN",
+    pinState: null,
+    firstEntry: "",
+    pinEntry: "",
+    pinDots: ["#E7ECEE", "#E7ECEE", "#E7ECEE", "#E7ECEE"],
+    pinMessage: "",
+    pinMessageColor: "#D84315",
+    busy: false,
+    theme: LIGHT_THEME
+  },
+
+  onInit() {
+    storage.get({
+      key: THEME_STORAGE_KEY,
+      default: "false",
+      success: data => {
+        this.theme = data === "true" ? DARK_THEME : LIGHT_THEME
+        this.showPinEntry(this.pinEntry)
+      }
+    })
+    loadPinState(state => {
+      this.pinState = state
+      if (state) {
+        this.goToStep("current")
+      } else if (this.mode === "off") {
+        router.back()
+      } else {
+        this.goToStep("new")
+      }
+    })
+  },
+
+  goToStep(step) {
+    this.step = step
+    this.title = step === "current" ? "Current PIN" : step === "new" ? "New PIN" : "Repeat PIN"
+    this.showPinEntry("")
+  },
+
+  showPinEntry(entry) {
+    this.pinEntry = entry
+    const dots = []
+    for (let index = 0; index < PIN_LENGTH; index++) {
+      dots.push(index < entry.length ? this.theme.action : this.theme.progressTrack)
+    }
+    this.pinDots = dots
+  },
+
+  pressDigit(digit) {
+    if (this.busy) {
+      return
+    }
+    tapFeedback()
+    if (this.step === "current") {
+      const wait = lockSeconds(this.pinState, Date.now())
+      if (wait > 0) {
+        this.pinMessage = `Wait ${wait}s`
+        this.showPinEntry("")
+        return
+      }
+    }
+    if (this.pinEntry.length >= PIN_LENGTH) {
+      return
+    }
+    this.pinMessage = ""
+    this.showPinEntry(this.pinEntry + digit)
+    if (this.pinEntry.length === PIN_LENGTH) {
+      this.submit()
+    }
+  },
+
+  pressDelete() {
+    if (this.busy) {
+      return
+    }
+    tapFeedback()
+    this.pinMessage = ""
+    this.showPinEntry(this.pinEntry.slice(0, -1))
+  },
+
+  submit() {
+    const entry = this.pinEntry
+    if (this.step === "current") {
+      this.checkCurrent(entry)
+    } else if (this.step === "new") {
+      this.firstEntry = entry
+      this.goToStep("repeat")
+    } else if (entry !== this.firstEntry) {
+      this.firstEntry = ""
+      this.goToStep("new")
+      this.pinMessage = "Not the same"
+    } else {
+      this.finish(createPinState(entry, makeSalt()))
+    }
+  },
+
+  checkCurrent(entry) {
+    if (!matchesPin(this.pinState, entry)) {
+      this.pinState = afterFailure(this.pinState, Date.now())
+      savePinState(this.pinState)
+      const wait = lockSeconds(this.pinState, Date.now())
+      this.pinMessage = wait > 0 ? `Wait ${wait}s` : "Wrong PIN"
+      this.showPinEntry("")
+      return
+    }
+    if (this.mode === "off") {
+      this.finish(null)
+      return
+    }
+    this.pinState = afterSuccess(this.pinState)
+    savePinState(this.pinState)
+    this.goToStep("new")
+  },
+
+  // Stores the new PIN record (or removes it when state is null), then returns to the menu.
+  finish(state) {
+    this.busy = true
+    const done = saved => {
+      if (saved) {
+        router.back()
+        return
+      }
+      this.busy = false
+      this.goToStep(state ? "new" : "current")
+      this.pinMessage = "Not saved"
+    }
+    if (state) {
+      savePinState(state, done)
+    } else {
+      clearPinState(done)
+    }
+  },
+
+  handleSwipe(event) {
+    if (event.direction === "right") {
+      router.back()
+    }
+  }
+}
+</script>
+
+<style>
+.page {
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+}
+
+/* PIN keypad, sized for the 192 x 490 pill: the title clears the rounded top, the last row the rounded bottom. */
+.pin-view {
+  width: 100%;
+  height: 100%;
+  padding-top: 34px;
+  flex-direction: column;
+  align-items: center;
+}
+
+.pin-title {
+  width: 100%;
+  font-size: 22px;
+  font-weight: bold;
+  text-align: center;
+}
+
+.pin-dots {
+  margin-top: 14px;
+  flex-direction: row;
+  justify-content: center;
+}
+
+.pin-dot {
+  width: 14px;
+  height: 14px;
+  margin: 0 6px;
+  border-radius: 7px;
+}
+
+.pin-message {
+  width: 100%;
+  height: 20px;
+  margin-top: 8px;
+  font-size: 14px;
+  text-align: center;
+}
+
+.pin-pad {
+  width: 186px;
+  margin-top: 10px;
+  flex-direction: column;
+}
+
+.pin-row {
+  width: 186px;
+  height: 66px;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.pin-key {
+  width: 58px;
+  height: 58px;
+  border-radius: 29px;
+  align-items: center;
+  justify-content: center;
+}
+
+.pin-key-empty {
+  background-color: transparent;
+}
+
+.pin-key-text {
+  font-size: 28px;
+  font-weight: bold;
+  text-align: center;
+}
+
+.pin-key-small {
+  font-size: 17px;
+  font-weight: bold;
+  text-align: center;
+}
+</style>

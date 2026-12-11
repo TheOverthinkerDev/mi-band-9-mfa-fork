@@ -1,0 +1,22 @@
+Band OTP (mi-band-9-mfa-fork)
+
+A fork of BandOTP by lin945 (https://github.com/lin945/mi_band_mfa), Apache License 2.0.
+Fork by TheOverthinkerDev.
+
+Changes from the original band app:
+- package name, app name, icon and signing key
+- interface text translated to English
+- layout sized for the 192 x 490 Xiaomi Smart Band 9 screen: no app title on the home page,
+  a large Menu tap area, larger codes whose size follows their length, a scrolling menu
+- SHA-256 accounts are supported in addition to SHA-1
+- no progress bar: the code changes colour (green, yellow, red) as it runs out
+- a short vibration confirms each tap
+- optional 4-digit PIN lock, asked each time the app is opened
+- the band confirms a sync to the phone (mfa_config_saved) and answers a connection test (mfa_ping)
+- the band no longer sends stored secrets back to the phone on request
+
+New in this repository:
+- android/: a companion Android app written for this fork (it is not derived from the original
+  Android app). It imports a 2FAS backup file and sends the accounts to the band.
+- test/: checks for the TOTP and PIN code
+- brand/: the script that draws the icon

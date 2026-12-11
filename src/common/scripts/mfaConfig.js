@@ -2,8 +2,7 @@ import storage from "@system.storage"
 import { MFA_ACCOUNTS } from "./totp"
 
 const STORAGE_KEY = "mfa_config_snapshot"
-export const DEFAULT_CATEGORY = "默认分类"
-export const RESPONSE_TYPE = "mfa_config_response"
+export const DEFAULT_CATEGORY = "Default"
 
 export function loadMfaAccounts(callback) {
   storage.get({
@@ -57,26 +56,13 @@ export function parseConfigSnapshot(rawPayload) {
   }
 }
 
-export function parseConfigRequest(rawPayload) {
+// A phone-side connection test. It carries no account data.
+export function isPing(rawPayload) {
   try {
-    const request = typeof rawPayload === "object" ? rawPayload : JSON.parse(rawPayload)
-    if (!request || request.type !== "mfa_config_request" || request.request !== "get_snapshot") {
-      return null
-    }
-    return request
+    const message = typeof rawPayload === "object" ? rawPayload : JSON.parse(rawPayload)
+    return !!message && message.type === "mfa_ping"
   } catch (error) {
-    return null
-  }
-}
-
-export function buildConfigResponse(request) {
-  return {
-    type: RESPONSE_TYPE,
-    version: 1,
-    request: "get_snapshot",
-    requestId: request && request.requestId ? String(request.requestId) : "",
-    sentAt: Date.now(),
-    snapshot: null
+    return false
   }
 }
 
@@ -130,6 +116,11 @@ function normalizeAccount(account) {
     return null
   }
 
+  const algorithm = String(account.algorithm || "SHA1").toUpperCase()
+  if (algorithm !== "SHA1" && algorithm !== "SHA256") {
+    return null
+  }
+
   return {
     id: String(account.id || `${account.issuer || "issuer"}-${account.accountName || Date.now()}`),
     issuer: String(account.issuer || "Issuer"),
@@ -138,7 +129,7 @@ function normalizeAccount(account) {
     secret,
     digits: normalizeNumber(account.digits, 6, 6, 8),
     period: normalizeNumber(account.period, 30, 15, 120),
-    algorithm: "SHA1",
+    algorithm,
     updatedAt: account.updatedAt || Date.now()
   }
 }

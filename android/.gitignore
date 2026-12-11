@@ -1,0 +1,15 @@
+/.gradle
+/.gradle-tmp
+/build
+/app/build
+/local.properties
+
+# Signing key and its password: never commit these.
+/release.p12
+/keystore.properties
+*.p12
+*.jks
+*.keystore
+
+# Xiaomi's wearable SDK is not redistributed here; see the README for where to get it.
+/app/libs/*.aar

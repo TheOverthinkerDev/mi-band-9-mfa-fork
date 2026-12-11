@@ -4,33 +4,30 @@
       <div class="hero">
         <text class="title" style="color: {{ theme.title }}">{{ token.issuer }}</text>
         <text class="account" style="color: {{ theme.body }}">{{ token.accountName }}</text>
-        <text class="code code-spaced">{{ token.groupedCode }}</text>
-        <text class="code code-compact">{{ token.code }}</text>
-        <div class="progress-track" style="background-color: {{ theme.progressTrack }}">
-          <div class="progress-fill" style="width: {{ token.progress }}%; background-color: {{ progressColor }}"></div>
-        </div>
-        <text class="countdown" style="color: {{ theme.body }}">剩余 {{ token.remaining }}s</text>
+        <text class="code code-spaced" style="color: {{ progressColor }}">{{ token.groupedCode }}</text>
+        <text class="code code-compact" style="color: {{ progressColor }}; font-size: {{ codeSize }}px">{{ token.code }}</text>
+        <text class="countdown" style="color: {{ theme.body }}">{{ token.remaining }}s left</text>
       </div>
 
       <div class="details">
         <div class="detail-row">
-          <text class="label" style="color: {{ theme.secondary }}">分类</text>
+          <text class="label" style="color: {{ theme.secondary }}">Category</text>
           <text class="value" style="color: {{ theme.body }}">{{ token.category }}</text>
         </div>
         <div class="detail-row">
-          <text class="label" style="color: {{ theme.secondary }}">状态</text>
+          <text class="label" style="color: {{ theme.secondary }}">Status</text>
           <text class="value" style="color: {{ theme.body }}">{{ token.status }}</text>
         </div>
         <div class="detail-row">
-          <text class="label" style="color: {{ theme.secondary }}">算法</text>
+          <text class="label" style="color: {{ theme.secondary }}">Algorithm</text>
           <text class="value" style="color: {{ theme.body }}">{{ token.algorithm }}</text>
         </div>
         <div class="detail-row">
-          <text class="label" style="color: {{ theme.secondary }}">位数</text>
+          <text class="label" style="color: {{ theme.secondary }}">Digits</text>
           <text class="value" style="color: {{ theme.body }}">{{ token.digits }}</text>
         </div>
         <div class="detail-row">
-          <text class="label" style="color: {{ theme.secondary }}">周期</text>
+          <text class="label" style="color: {{ theme.secondary }}">Period</text>
           <text class="value" style="color: {{ theme.body }}">{{ token.period }}s</text>
         </div>
         <div class="detail-row">
@@ -82,13 +79,14 @@ export default {
       remaining: 30,
       progress: 100,
       category: DEFAULT_CATEGORY,
-      status: "可用",
+      status: "Valid",
       period: 30,
       digits: 6,
       algorithm: "SHA1",
       maskedSecret: "----"
     },
     progressColor: "#0F8C6C",
+    codeSize: 44,
     theme: LIGHT_THEME,
     timer: null
   },
@@ -164,14 +162,28 @@ export default {
       maskedSecret: this.maskSecret(this.account.secret)
     }
     this.progressColor = this.getProgressColor(nextToken.remaining)
+    this.codeSize = this.getCodeSize(nextToken.code)
+  },
+
+  // The largest size at which a code of this length still fits the 192 px wide screen.
+  getCodeSize(code) {
+    const length = code ? String(code).length : 6
+    if (length <= 6) {
+      return 44
+    }
+    if (length === 7) {
+      return 38
+    }
+    return 33
   },
 
   getProgressColor(remaining) {
-    if (remaining < 2) {
-      return "#D84315"
+    // The code itself shows how long it is still valid: green, then yellow, then red.
+    if (remaining <= 5) {
+      return "#E53935"
     }
-    if (remaining < 5) {
-      return "#F57C00"
+    if (remaining <= 10) {
+      return "#F2A900"
     }
     return "#0F8C6C"
   },
@@ -248,21 +260,7 @@ export default {
   transition-timing-function: ease-out;
 }
 
-.progress-track {
-  width: 76%;
-  height: 4px;
-  margin-top: 14px;
-  border-radius: 2px;
-  background-color: #e7ecee;
-}
 
-.progress-fill {
-  height: 4px;
-  border-radius: 2px;
-  transition-property: width, background-color;
-  transition-duration: 1000ms;
-  transition-timing-function: linear;
-}
 
 .countdown {
   margin-top: 8px;
@@ -306,64 +304,51 @@ export default {
   display: none;
 }
 
-@media (max-width: 120) {
-  .page {
-    padding: 0;
-    justify-content: center;
-  }
-
-  .detail-card {
-    width: 88%;
-    height: auto;
-    flex: 1;
-    padding: 8px;
-    border-radius: 24px;
-    justify-content: center;
-  }
-
-  .title {
-    font-size: 18px;
-  }
-
-  .account {
-    margin-top: 2px;
-    font-size: 12px;
-  }
-
-  .code-spaced {
-    display: none;
-  }
-
-  .code-compact {
-    display: flex;
-    margin-top: 18px;
-    font-size: 32px;
-    letter-spacing: 0px;
-  }
-
-  .progress-track {
-    width: 72%;
-    margin-top: 10px;
-  }
-
-  .countdown {
-    margin-top: 7px;
-    font-size: 15px;
-  }
-
-  .details {
-    margin-top: 22px;
-    padding-top: 8px;
-    border-top-width: 0;
-  }
-
-  .detail-row {
-    height: 27px;
-  }
-
-  .label,
-  .value {
-    font-size: 13px;
-  }
+/* Narrow band screen (192 px wide). Upstream keeps these in a max-width media query. */
+.page {
+  padding: 0;
+  justify-content: center;
 }
+
+.detail-card {
+  width: 96%;
+  height: auto;
+  flex: 1;
+  padding: 4px;
+  border-radius: 24px;
+  justify-content: center;
+}
+
+.code-spaced {
+  display: none;
+}
+
+.code-compact {
+  display: flex;
+  margin-top: 18px;
+  font-size: 44px;
+  letter-spacing: 0px;
+}
+
+
+.countdown {
+  margin-top: 7px;
+  font-size: 15px;
+}
+
+.details {
+  margin-top: 22px;
+  padding-top: 8px;
+  border-top-width: 0;
+}
+
+.detail-row {
+  height: 27px;
+}
+
+.label,
+.value {
+  font-size: 13px;
+}
+
 </style>

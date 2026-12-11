@@ -1,10 +1,10 @@
 {
-  "package": "asia.bilibili.mfa",
-  "name": "腕码",
-  "versionName": "1.2.1",
-  "versionCode": 1,
+  "package": "ovtk.bandotp",
+  "name": "Band OTP",
+  "versionName": "1.1.0",
+  "versionCode": 10,
   "minPlatformVersion": 1000,
-  "icon": "/common/logo.png",
+  "icon": "/common/icon-ring.png",
   "deviceTypeList": [
     "watch"
   ],
@@ -17,10 +17,13 @@
     },
     {
       "name": "system.interconnect"
+    },
+    {
+      "name": "system.vibrator"
     }
   ],
   "config": {
-    "logLevel": "log",
+    "logLevel": "off",
     "designWidth": "device-width"
   },
   "router": {
@@ -40,6 +43,9 @@
       },
       "pages/copyright": {
         "component": "copyright"
+      },
+      "pages/pin": {
+        "component": "pin"
       }
     }
   }

@@ -1,54 +1,90 @@
 <p align="center">
-  <img src="src/common/logo.png" width="120" alt="BandOTP logo">
+  <img src="brand/icon.png" width="120" alt="Band OTP icon">
 </p>
 
-<h1 align="center">BandOTP</h1>
+<h1 align="center">Band OTP</h1>
 
-<p align="center">在小米手表上离线查看 TOTP 动态验证码的 Vela 快应用。</p>
+<p align="center">Offline TOTP codes on the Xiaomi Smart Band 9, with a small Android app that fills the band from a 2FAS backup.</p>
 
 <p align="center">
-  <a href="#功能">功能</a> |
-  <a href="#使用方法">使用方法</a> |
-  <a href="#开发与构建">开发与构建</a> |
-  <a href="#安全说明">安全说明</a>
+  <a href="#features">Features</a> |
+  <a href="#what-this-fork-adds">What this fork adds</a> |
+  <a href="#usage">Usage</a> |
+  <a href="#development-and-build">Development and build</a> |
+  <a href="#security-notes">Security notes</a>
 </p>
 
-## 简介
+## Introduction
 
-BandOTP（应用名：腕码）是一个运行在小米手表上的 TOTP（Time-based One-Time Password，基于时间的一次性密码）验证码查看器。它从配套安卓端接收 MFA 配置，在手表本地计算验证码；日常查看验证码时不依赖网络连接。
+Band OTP is a TOTP (Time-based One-Time Password) viewer that runs on the band. It receives the accounts from the companion Android app and calculates the codes on the band itself, so looking up a code needs no phone and no network.
 
-项目基于 [Xiaomi Vela 快应用](https://iot.mi.com/vela/quickapp) 开发，当前包名为 `asia.bilibili.mfa`，最低平台版本为 `1000`。
+This is a fork of [BandOTP (腕码) by lin945](https://github.com/lin945/mi_band_mfa). The band app is a [Xiaomi Vela quick app](https://iot.mi.com/vela/quickapp); its package name is `ovtk.bandotp` and its minimum platform version is `1000`.
 
-> 本仓库仅包含手表端快应用。安卓端负责管理 MFA Secret 并向手表同步配置，不包含在本项目中。
-<p align="center">
-  <img src="docs/preview1.png" width="100" alt="preview">
-  <img src="docs/preview2.png" width="100" alt="preview">
-</p>
-## 功能
+Unlike the original, this repository holds both halves:
 
-- 本地生成基于 SHA-1 的 TOTP 动态验证码。
-- 每秒刷新验证码与剩余有效时间。
-- 支持 6 位或 8 位验证码，以及 15 至 120 秒的刷新周期。
-- 支持按分类浏览多个账号，每页显示 3 个验证码。
-- 支持查看账号、分类、算法、位数、周期和脱敏后的 Secret 等详情。
-- 通过 `system.interconnect` 与手机端同步配置，并持久化到手表本地存储。
-- 手机断开后，已同步的验证码仍可离线使用。
+| Folder | What it is |
+| --- | --- |
+| `src/` | The band quick app (forked from the original). |
+| `android/` | A companion Android app written for this fork. It imports a [2FAS](https://2fas.com) backup file and sends the accounts to the band. |
 
-## 使用方法
-从AstroBox下载
+The layout is made for the Xiaomi Smart Band 9 (192 x 490). It has been used on that band only; other Vela devices are untested.
 
-<a href="https://astrobox.online/open?source=res&res=asia.bilibili.mfa&provider=official" target="_blank" rel="noopener noreferrer">
-  <img src="https://astrobox.online/goab/en/white.svg">
-</a>
+## Features
 
-### 1. 安装应用
+- Generates TOTP codes on the band, with SHA-1 or SHA-256.
+- 6 to 8 digit codes and periods from 15 to 120 seconds.
+- The code shows how long it is still valid: green, yellow at 10 seconds, red at 5 seconds, with the seconds left underneath.
+- One account per screen or two; swipe up and down to move between accounts.
+- Accounts grouped by category.
+- A detail page with the account, category, algorithm, digits, period and a masked secret.
+- Optional 4-digit PIN lock, asked each time the app is opened.
+- Light and dark theme.
+- Accounts are synced over `system.interconnect` and kept in the band's storage, so the codes keep working when the phone is away.
 
-从 [Releases](../../releases) 下载构建产物 `.rpk`，或按下文的构建步骤自行生成，然后使用支持 Xiaomi Vela 快应用的工具安装到手表。
+## What this fork adds
 
-### 2. 在安卓端配置并同步
-安卓端： [BandOTP](https://github.com/lin945/mi_band_mfa_android.git)
+Band app:
 
-在配套安卓端新增或编辑 MFA/TOTP 账号，再将配置同步到手表。手表端接收的配置快照结构如下：
+- English interface.
+- A layout sized for the Band 9 screen: a large Menu tap area, larger codes whose size follows the number of digits, a scrolling menu.
+- SHA-256 accounts in addition to SHA-1.
+- The progress bar is replaced by the colour-changing code (the bar animation stuttered on the Band 9).
+- A short vibration confirms each tap.
+- PIN lock: Menu › PIN lock. Five wrong tries start a 30-second wait that grows with further wrong tries.
+- The band confirms each sync to the phone and answers a connection test.
+- The band no longer sends stored secrets back to the phone on request.
+- A new icon, shared with the Android app.
+
+Android app (new):
+
+- Imports a 2FAS backup file, plain or password-protected, and sends its accounts to the band in one step.
+- Remove single accounts from the list before sending, or erase all accounts on the band.
+- No internet permission, and no accounts are stored on the phone: the secrets are held in memory only while the app is open.
+- Optional app lock with a PIN and fingerprint unlock.
+- Plain Java with no third-party libraries besides Xiaomi's wearable SDK.
+
+## Usage
+
+### 1. Install the band app
+
+Build the `.rpk` as described below, then install it on the band with a tool that installs Vela quick apps, such as [AstroBox](https://astrobox.online).
+
+### 2. Install the Android app
+
+Build the APK as described below and install it. It must be signed with the **same key** as the `.rpk`. The band only talks to a phone app with the same package name and the same signing certificate, so an `.rpk` and an APK from different builders do not work together.
+
+The phone needs Mi Fitness with the band connected; the two apps talk through it.
+
+### 3. Send your accounts
+
+1. In 2FAS: Settings › 2FAS Backup › Export to file.
+2. Open Band OTP on the band and leave it open.
+3. In the Android app: grant the permission Mi Fitness asks for, choose the backup file, remove any account you do not want on the band, then send.
+4. The app reports how many accounts the band saved. Delete the exported file afterwards if it has no password.
+
+Sending replaces the band's list. To remove an account from the band later, load the backup again, remove the account from the list and send.
+
+The band accepts a snapshot of this form:
 
 ```json
 {
@@ -57,125 +93,160 @@ BandOTP（应用名：腕码）是一个运行在小米手表上的 TOTP（Time-
   "sentAt": 1760000000000,
   "configs": [
     {
-      "id": "github-example",
+      "id": "a0",
       "issuer": "GitHub",
       "accountName": "name@example.com",
-      "category": "开发",
+      "category": "Work",
       "secret": "BASE32SECRET",
       "digits": 6,
       "period": 30,
+      "algorithm": "SHA1",
       "updatedAt": 1760000000000
     }
   ]
 }
 ```
 
-字段说明：
-
-| 字段 | 必填 | 说明 |
+| Field | Required | Meaning |
 | --- | --- | --- |
-| `id` | 否 | 账号唯一标识；缺失时应用自动生成。 |
-| `issuer` | 否 | 服务名称，例如 `GitHub`。 |
-| `accountName` | 否 | 账号名称或邮箱。 |
-| `category` | 否 | 分类名称；缺失时归入“默认分类”。 |
-| `secret` | 是 | Base32 编码的 TOTP Secret。 |
-| `digits` | 否 | 验证码位数，仅支持 6 或 8，默认 6。 |
-| `period` | 否 | 刷新周期，范围为 15 至 120 秒，默认 30 秒。 |
-| `updatedAt` | 否 | 配置更新时间戳。 |
+| `id` | no | Unique id of the account; generated when missing. |
+| `issuer` | no | Service name, for example `GitHub`. |
+| `accountName` | no | Account name or email. |
+| `category` | no | Category name; `Default` when missing. |
+| `secret` | yes | The TOTP secret, Base32. |
+| `digits` | no | 6 to 8, default 6. |
+| `period` | no | 15 to 120 seconds, default 30. |
+| `algorithm` | no | `SHA1` or `SHA256`, default `SHA1`. |
+| `updatedAt` | no | Time the entry was last changed. |
 
-### 3. 在手表上查看验证码
+Other messages: the phone may send `{"type":"mfa_ping"}`, which the band answers with `{"type":"mfa_pong","count":n}`. After a snapshot the band answers `{"type":"mfa_config_saved","count":n}` or `{"type":"mfa_config_error","reason":"storage"}`.
 
-1. 打开 BandOTP，等待页面显示“已同步”或“已连接手机”。
-2. 使用分类两侧的按钮切换分类。
-3. 使用分页两侧的按钮浏览同一分类下的账号。
-4. 点击账号卡片查看详情；在详情页右滑返回。
+### 4. Read codes on the band
 
-## 开发与构建
+1. Open Band OTP. If a PIN is set, enter it.
+2. Swipe up or down to move between accounts; swipe left or right to leave the app.
+3. Tap the top of the screen to open the menu: category, one or two cards, theme, PIN lock, exit, about.
+4. Tap an account to see its details; swipe right to go back.
 
-### 环境要求
+## Development and build
 
-- Node.js `>= 8.10`。
-- npm。
-- 支持 Vela 快应用开发、调试和安装的环境或设备。
+### The signing key
 
-### 安装依赖
+The band app and the Android app must be signed with the same key. Make one once and keep it private; the repository ignores these files.
+
+```bash
+# 1. A PKCS12 keystore for the Android app
+keytool -genkeypair -alias bandotp -keyalg RSA -keysize 2048 -validity 10000 \
+  -storetype PKCS12 -keystore android/release.p12
+
+# 2. The same key and certificate as PEM files for the band app
+mkdir sign
+openssl pkcs12 -in android/release.p12 -nocerts -nodes -out sign/private.pem
+openssl pkcs12 -in android/release.p12 -clcerts -nokeys -out sign/certificate.pem
+```
+
+Then copy `android/keystore.properties.example` to `android/keystore.properties` and fill in the keystore password and alias.
+
+If you change the package name, change it in both `src/manifest.json` (`package`) and `android/app/build.gradle` (`namespace` and `applicationId`), and move the Java sources to match.
+
+### Build the band app (.rpk)
+
+Requirements: Node.js and npm.
 
 ```bash
 npm install
+npm test          # TOTP against the RFC 6238 vectors, and the PIN logic
+npm run release   # signed package in dist/
 ```
 
-### 本地开发
+The release command needs `sign/private.pem` and `sign/certificate.pem`. `npm run build` makes a debug build instead.
+
+When you install a new build over an old one, raise `versionCode` in `src/manifest.json`. If you change the icon, give the file a new name as well: the band remembers the old icon by file name.
+
+### Build the Android app (.apk)
+
+Requirements:
+
+- JDK 17.
+- Android SDK with platform 36 and its build tools. Point to it with the `ANDROID_HOME` environment variable, or with a file `android/local.properties` containing `sdk.dir=/path/to/Android/Sdk`.
+- Xiaomi's wearable SDK, `xms-wearable-lib_1.4_release.aar`, placed in `android/app/libs/`. It is not included here. The [original Android app](https://github.com/lin945/mi_band_mfa_android/tree/master/app/libs) carries a copy, and Xiaomi publishes it for wearable developers.
+- The keystore and `android/keystore.properties` from the section above.
+
+Build:
 
 ```bash
-npm run start
+cd android
+./gradlew :app:assembleRelease
 ```
 
-该命令会以 watch 模式启动 `aiot` 开发流程。
+On Windows you can also run `android\build.ps1`, which picks a JDK 17 that Gradle downloaded and keeps temp files inside the project.
 
-### 构建与发布包
+The APK is written to `android/app/build/outputs/apk/release/BandOTP-1.0.apk`. Install it with:
 
 ```bash
-npm run build
-npm run release
+adb install -r android/app/build/outputs/apk/release/BandOTP-1.0.apk
 ```
 
-构建产物位于 `dist/` 目录，发布命令生成可安装的 `.rpk` 包。
+The app targets Android 12 and newer (`minSdk 31`).
 
-### 代码检查
+### The icon
+
+`brand/make_icon.py` draws the icon (it needs Python with Pillow) and writes the band's 100 x 100 PNG:
 
 ```bash
-npm run lint
+python brand/make_icon.py src/common/icon-ring.png 100
 ```
 
-项目已配置 Prettier、ESLint、Stylelint 和 Husky。首次启用 Git 提交前检查时，可执行：
+The Android app uses the same shapes as a vector in `android/app/src/main/res/drawable/ic_launcher_foreground.xml`; change both together.
 
-```bash
-sh husky.sh
-```
-
-Windows PowerShell 环境可执行：
-
-```powershell
-./husky.sh
-```
-
-## 项目结构
+## Project structure
 
 ```text
 src/
-├── app.ux                         # 应用入口
-├── manifest.json                  # 快应用元信息与页面路由
+├── app.ux                      # app entry
+├── manifest.json               # quick app metadata and page routes
 ├── common/
-│   ├── logo.png                   # 应用 Logo
+│   ├── icon-ring.png           # app icon
 │   └── scripts/
-│       ├── totp.js                # TOTP 与 SHA-1 实现
-│       └── mfaConfig.js           # 配置校验、本地存储与同步快照解析
+│       ├── totp.js             # TOTP, SHA-1 and SHA-256
+│       ├── mfaConfig.js        # snapshot parsing, validation and storage
+│       ├── pinLogic.js         # PIN hashing and wrong-try lockout
+│       ├── pinStore.js         # PIN storage
+│       └── feedback.js         # tap vibration
 └── pages/
-    ├── index/                     # 验证码列表、分类和分页
-    ├── detail/                    # 单个账号详情
-    └── copyright/                 # 版权与赞助信息
+    ├── index/                  # codes, and the PIN prompt when locked
+    ├── detail/                 # one account's details
+    ├── menu/                   # settings menu
+    ├── category/               # category picker
+    ├── pin/                    # set, change or turn off the PIN
+    └── copyright/              # about
+android/
+└── app/src/main/java/ovtk/bandotp/
+    ├── MainActivity.java       # the one screen, and the lock screen
+    ├── TwoFasBackup.java       # reads plain and encrypted 2FAS backups
+    ├── BandLink.java           # messages to and from the band
+    ├── Account.java            # one TOTP account
+    └── AppLock.java            # PIN and fingerprint lock
+test/                           # Node checks for totp.js and pinLogic.js
+brand/                          # icon source
 ```
 
-## 安全说明
+## Security notes
 
-- TOTP Secret 是高敏感凭据，获得 Secret 的人可在其有效期内生成验证码。请只在可信设备和可信传输链路中同步配置。
-- 本应用会将已同步配置保存到手表本地存储，以便离线生成验证码。清除应用数据或卸载应用会移除本地配置。
-- 手表端仅显示脱敏后的 Secret，但代码和本地存储中仍需保存完整 Secret 才能计算验证码。
-- 请为手机和手表启用锁屏保护；设备丢失、转交或维修前，应清除应用数据和 MFA 配置。
-- 本项目当前使用 SHA-1 TOTP。部分服务可能要求不同算法，使用前请确认服务端兼容性。
+- A TOTP secret is a sensitive credential: whoever has it can generate your codes. Sync only between devices you trust.
+- The band stores the synced accounts in its own storage so it can work offline. They are **not encrypted**. Uninstalling the band app removes them.
+- The band's PIN hides the codes from someone who picks up the band. It does not protect against someone who can read the band's storage.
+- The band shows only a masked secret, and it does not send secrets back to the phone.
+- The Android app has no internet permission and keeps no accounts. Its only permission is the one for the fingerprint prompt.
+- An exported 2FAS backup without a password contains your secrets in plain text. Delete it after sending.
+- Forgot the band PIN: uninstall the band app, install it again and resend the accounts. Forgot the Android app's PIN: clear the app's data in Android settings.
+- Before you sell, hand over or send in the band, uninstall the band app or erase its accounts from the phone app.
 
-## 贡献
+## Credits
 
-欢迎通过 Issue 和 Pull Request 提交问题、改进建议或代码。提交前请至少运行：
+- [BandOTP by lin945](https://github.com/lin945/mi_band_mfa), the project this fork is based on, and its [Android app](https://github.com/lin945/mi_band_mfa_android).
+- [Xiaomi Vela](https://iot.mi.com/vela/quickapp) for the quick app runtime.
+- [RFC 6238](https://www.rfc-editor.org/rfc/rfc6238) for the TOTP algorithm.
+- [2FAS](https://2fas.com) for the open backup format.
 
-```bash
-npm run lint
-npm run build
-```
-
-## 致谢
-
-- [Xiaomi Vela](https://iot.mi.com/vela/quickapp) 提供快应用运行与开发能力。
-- [RFC 6238](https://www.rfc-editor.org/rfc/rfc6238) 定义 TOTP 算法规范。
-- [Codex](https://openai.com/zh-Hans-CN/codex/) 提供的Vibe coding协助。
-
+Licensed under the Apache License 2.0, like the original. See [LICENSE](LICENSE) and [NOTICE](NOTICE).

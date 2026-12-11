@@ -1,11 +1,10 @@
 <template>
   <div class="page" onswipe="handleSwipe" style="background-color: {{ theme.pageBackground }}">
-    <div class="otp-card" if="{{ rawAccounts.length > 0 && ready }}" style="background-color: {{ theme.cardBackground }}">
-      <div class="card-header">
+    <div class="otp-card" if="{{ rawAccounts.length > 0 && ready && pinChecked && !locked }}" style="background-color: {{ theme.cardBackground }}">
+      <div class="card-header" onclick="openMenu">
         <div class="header-row">
-          <text class="title" style="color: {{ theme.title }}">BandOTP</text>
-          <div class="menu-button" onclick="openMenu" style="background-color: {{ theme.buttonBackground }}">
-            <text class="menu-button-text" style="color: {{ theme.action }}">菜单</text>
+          <div class="menu-button" style="background-color: {{ theme.buttonBackground }}">
+            <text class="menu-button-text" style="color: {{ theme.action }}">Menu</text>
           </div>
         </div>
         <text class="category" style="color: {{ theme.secondary }}">{{ currentCategoryLabel }}</text>
@@ -14,12 +13,9 @@
       <div class="otp-single" if="{{ layoutMode === '1' }}" onclick="openDetail(currentToken.id)">
         <text class="issuer" style="color: {{ theme.title }}">{{ currentToken.issuer }}</text>
         <text class="account" style="color: {{ theme.body }}">{{ currentToken.accountName }}</text>
-        <text class="code code-spaced">{{ currentToken.groupedCode }}</text>
-        <text class="code code-compact">{{ currentToken.code }}</text>
-        <div class="progress-track" style="background-color: {{ theme.progressTrack }}">
-          <div class="progress-fill" style="width: {{ currentToken.progress }}%; background-color: {{ progressColor }}"></div>
-        </div>
-        <text class="countdown" style="color: {{ theme.body }}">剩余 {{ currentToken.remaining }}s</text>
+        <text class="code code-spaced" style="color: {{ progressColor }}">{{ currentToken.groupedCode }}</text>
+        <text class="code code-compact" style="color: {{ progressColor }}; font-size: {{ codeSize }}px">{{ currentToken.code }}</text>
+        <text class="countdown" style="color: {{ theme.body }}">{{ currentToken.remaining }}s left</text>
       </div>
 
       <div class="otp-dual" if="{{ layoutMode === '2' }}">
@@ -28,11 +24,8 @@
             <text class="dual-issuer" style="color: {{ theme.title }}">{{ currentToken.issuer }}</text>
             <text class="dual-account" style="color: {{ theme.body }}">{{ currentToken.accountName }}</text>
           </div>
-          <text class="dual-code">{{ currentToken.groupedCode }}</text>
-          <text class="dual-code-compact">{{ currentToken.code }}</text>
-          <div class="dual-progress" style="background-color: {{ theme.progressTrack }}">
-            <div class="dual-progress-fill" style="width: {{ currentToken.progress }}%; background-color: {{ progressColor }}"></div>
-          </div>
+          <text class="dual-code" style="color: {{ progressColor }}">{{ currentToken.groupedCode }}</text>
+          <text class="dual-code-compact" style="color: {{ progressColor }}; font-size: {{ dualCodeSize }}px">{{ currentToken.code }}</text>
           <text class="dual-countdown" style="color: {{ theme.body }}">{{ currentToken.remaining }}s</text>
         </div>
         <div class="dual-divider" if="{{ currentAccounts.length > 1 }}" style="background-color: {{ theme.divider }}"></div>
@@ -41,11 +34,8 @@
             <text class="dual-issuer" style="color: {{ theme.title }}">{{ nextToken.issuer }}</text>
             <text class="dual-account" style="color: {{ theme.body }}">{{ nextToken.accountName }}</text>
           </div>
-          <text class="dual-code">{{ nextToken.groupedCode }}</text>
-          <text class="dual-code-compact">{{ nextToken.code }}</text>
-          <div class="dual-progress" style="background-color: {{ theme.progressTrack }}">
-            <div class="dual-progress-fill" style="width: {{ nextToken.progress }}%; background-color: {{ nextProgressColor }}"></div>
-          </div>
+          <text class="dual-code" style="color: {{ nextProgressColor }}">{{ nextToken.groupedCode }}</text>
+          <text class="dual-code-compact" style="color: {{ nextProgressColor }}; font-size: {{ nextDualCodeSize }}px">{{ nextToken.code }}</text>
           <text class="dual-countdown" style="color: {{ theme.body }}">{{ nextToken.remaining }}s</text>
         </div>
       </div>
@@ -53,16 +43,70 @@
       <text class="page-indicator" style="color: {{ theme.secondary }}">{{ currentIndex + 1 }} / {{ currentAccounts.length }}</text>
     </div>
 
-    <div class="empty-card" if="{{ rawAccounts.length === 0 && ready }}" style="background-color: {{ theme.cardBackground }}">
-      <div class="header-row">
-        <text class="title" style="color: {{ theme.title }}">BandOTP</text>
-        <div class="menu-button" onclick="openMenu" style="background-color: {{ theme.buttonBackground }}">
-          <text class="menu-button-text" style="color: {{ theme.action }}">菜单</text>
+    <div class="empty-card" if="{{ rawAccounts.length === 0 && ready && pinChecked && !locked }}" style="background-color: {{ theme.cardBackground }}">
+      <div class="header-row" onclick="openMenu">
+        <div class="menu-button" style="background-color: {{ theme.buttonBackground }}">
+          <text class="menu-button-text" style="color: {{ theme.action }}">Menu</text>
         </div>
       </div>
       <div class="empty-content">
-        <text class="empty-title" style="color: {{ theme.title }}">未导入验证码</text>
-        <text class="empty-copy" style="color: {{ theme.secondary }}">请在安卓端同步 MFA 配置</text>
+        <text class="empty-title" style="color: {{ theme.title }}">No accounts yet</text>
+        <text class="empty-copy" style="color: {{ theme.secondary }}">Send them from the phone app</text>
+      </div>
+    </div>
+
+    <div class="pin-view" if="{{ pinChecked && locked }}">
+      <text class="pin-title" style="color: {{ theme.title }}">Enter PIN</text>
+      <div class="pin-dots">
+        <div class="pin-dot" style="background-color: {{ pinDots[0] }}"></div>
+        <div class="pin-dot" style="background-color: {{ pinDots[1] }}"></div>
+        <div class="pin-dot" style="background-color: {{ pinDots[2] }}"></div>
+        <div class="pin-dot" style="background-color: {{ pinDots[3] }}"></div>
+      </div>
+      <text class="pin-message" style="color: {{ pinMessageColor }}">{{ pinMessage }}</text>
+      <div class="pin-pad">
+        <div class="pin-row">
+          <div class="pin-key" onclick="pressDigit('1')" style="background-color: {{ theme.buttonBackground }}">
+            <text class="pin-key-text" style="color: {{ theme.title }}">1</text>
+          </div>
+          <div class="pin-key" onclick="pressDigit('2')" style="background-color: {{ theme.buttonBackground }}">
+            <text class="pin-key-text" style="color: {{ theme.title }}">2</text>
+          </div>
+          <div class="pin-key" onclick="pressDigit('3')" style="background-color: {{ theme.buttonBackground }}">
+            <text class="pin-key-text" style="color: {{ theme.title }}">3</text>
+          </div>
+        </div>
+        <div class="pin-row">
+          <div class="pin-key" onclick="pressDigit('4')" style="background-color: {{ theme.buttonBackground }}">
+            <text class="pin-key-text" style="color: {{ theme.title }}">4</text>
+          </div>
+          <div class="pin-key" onclick="pressDigit('5')" style="background-color: {{ theme.buttonBackground }}">
+            <text class="pin-key-text" style="color: {{ theme.title }}">5</text>
+          </div>
+          <div class="pin-key" onclick="pressDigit('6')" style="background-color: {{ theme.buttonBackground }}">
+            <text class="pin-key-text" style="color: {{ theme.title }}">6</text>
+          </div>
+        </div>
+        <div class="pin-row">
+          <div class="pin-key" onclick="pressDigit('7')" style="background-color: {{ theme.buttonBackground }}">
+            <text class="pin-key-text" style="color: {{ theme.title }}">7</text>
+          </div>
+          <div class="pin-key" onclick="pressDigit('8')" style="background-color: {{ theme.buttonBackground }}">
+            <text class="pin-key-text" style="color: {{ theme.title }}">8</text>
+          </div>
+          <div class="pin-key" onclick="pressDigit('9')" style="background-color: {{ theme.buttonBackground }}">
+            <text class="pin-key-text" style="color: {{ theme.title }}">9</text>
+          </div>
+        </div>
+        <div class="pin-row">
+          <div class="pin-key pin-key-empty"></div>
+          <div class="pin-key" onclick="pressDigit('0')" style="background-color: {{ theme.buttonBackground }}">
+            <text class="pin-key-text" style="color: {{ theme.title }}">0</text>
+          </div>
+          <div class="pin-key" onclick="pressDelete" style="background-color: {{ theme.buttonBackground }}">
+            <text class="pin-key-small" style="color: {{ theme.title }}">Del</text>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -73,15 +117,17 @@
 import router from "@system.router"
 import interconnect from "@system.interconnect"
 import storage from "@system.storage"
+import { tapFeedback } from "../../common/scripts/feedback"
 import { buildTokenState } from "../../common/scripts/totp"
 import {
   DEFAULT_CATEGORY,
   loadMfaAccounts,
   saveMfaAccounts,
   parseConfigSnapshot,
-  parseConfigRequest,
-  buildConfigResponse
+  isPing
 } from "../../common/scripts/mfaConfig"
+import { PIN_LENGTH, matchesPin, lockSeconds, afterFailure, afterSuccess } from "../../common/scripts/pinLogic"
+import { loadPinState, savePinState } from "../../common/scripts/pinStore"
 
 let phoneConnection = null
 const THEME_STORAGE_KEY = "bandotp_dark_mode"
@@ -138,15 +184,27 @@ export default {
     currentCategoryLabel: DEFAULT_CATEGORY,
     progressColor: "#0F8C6C",
     nextProgressColor: "#0F8C6C",
+    codeSize: 44,
+    dualCodeSize: 38,
+    nextDualCodeSize: 38,
     layoutMode: "1",
+    // Codes stay hidden until the stored PIN record has been read, and while the band is locked.
+    pinChecked: false,
+    locked: true,
+    pinState: null,
+    pinEntry: "",
+    pinDots: ["#E7ECEE", "#E7ECEE", "#E7ECEE", "#E7ECEE"],
+    pinMessage: "",
+    pinMessageColor: "#D84315",
     ready: false,
     isDarkMode: false,
-    themeAction: "夜间",
+    themeAction: "dark",
     theme: LIGHT_THEME,
     timer: null
   },
 
   onInit() {
+    this.loadPin()
     this.loadAccounts()
     this.loadTheme()
     this.loadCategory()
@@ -212,6 +270,73 @@ export default {
     this.stopTicker()
   },
 
+  // ---- PIN lock: asked once each time the app is opened ----
+
+  loadPin() {
+    loadPinState(state => {
+      this.pinState = state
+      this.locked = !!state
+      this.pinChecked = true
+      this.showPinEntry("")
+    })
+  },
+
+  showPinEntry(entry) {
+    this.pinEntry = entry
+    const dots = []
+    for (let index = 0; index < PIN_LENGTH; index++) {
+      dots.push(index < entry.length ? this.theme.action : this.theme.progressTrack)
+    }
+    this.pinDots = dots
+  },
+
+  pressDigit(digit) {
+    if (!this.locked || !this.pinState) {
+      return
+    }
+    tapFeedback()
+    const wait = lockSeconds(this.pinState, Date.now())
+    if (wait > 0) {
+      this.pinMessage = `Wait ${wait}s`
+      this.showPinEntry("")
+      return
+    }
+    if (this.pinEntry.length >= PIN_LENGTH) {
+      return
+    }
+    this.pinMessage = ""
+    this.showPinEntry(this.pinEntry + digit)
+    if (this.pinEntry.length === PIN_LENGTH) {
+      this.submitPin()
+    }
+  },
+
+  pressDelete() {
+    if (!this.locked) {
+      return
+    }
+    tapFeedback()
+    this.pinMessage = ""
+    this.showPinEntry(this.pinEntry.slice(0, -1))
+  },
+
+  submitPin() {
+    if (matchesPin(this.pinState, this.pinEntry)) {
+      this.pinState = afterSuccess(this.pinState)
+      savePinState(this.pinState)
+      this.pinMessage = ""
+      this.showPinEntry("")
+      this.locked = false
+      this.refreshToken()
+      return
+    }
+    this.pinState = afterFailure(this.pinState, Date.now())
+    savePinState(this.pinState)
+    const wait = lockSeconds(this.pinState, Date.now())
+    this.pinMessage = wait > 0 ? `Wait ${wait}s` : "Wrong PIN"
+    this.showPinEntry("")
+  },
+
   loadAccounts() {
     loadMfaAccounts(accounts => {
       this.rawAccounts = accounts
@@ -225,26 +350,31 @@ export default {
       phoneConnection = interconnect.instance()
       phoneConnection.onmessage = message => {
         const payload = this.extractPayload(message)
-        const request = parseConfigRequest(payload)
-        if (request) {
-          this.sendConfigResponse(request)
+        if (isPing(payload)) {
+          this.reply({ type: "mfa_pong", count: this.rawAccounts.length })
           return
         }
         const snapshot = parseConfigSnapshot(payload)
         if (!snapshot) {
           return
         }
-        saveMfaAccounts(snapshot.configs, () => {
+        saveMfaAccounts(snapshot.configs, saved => {
+          if (!saved) {
+            this.reply({ type: "mfa_config_error", reason: "storage" })
+            return
+          }
           this.rawAccounts = snapshot.configs
           this.currentIndex = 0
           this.resetCategory()
+          // Lets the phone show that the band really stored the accounts.
+          this.reply({ type: "mfa_config_saved", count: snapshot.configs.length })
         })
       }
       phoneConnection.onopen = () => {
-        this.connectionStatus = "已连接手机"
+        this.connectionStatus = "Phone connected"
       }
       phoneConnection.onerror = () => {
-        this.connectionStatus = "手机连接异常"
+        this.connectionStatus = "Phone link error"
       }
     } catch (error) {
       phoneConnection = null
@@ -261,23 +391,14 @@ export default {
     return message.data || String(message)
   },
 
-  sendConfigResponse(request) {
+  reply(data) {
     if (!phoneConnection) {
       return
     }
-    loadMfaAccounts(accounts => {
-      const response = buildConfigResponse(request)
-      response.snapshot = {
-        type: "mfa_config_snapshot",
-        version: 1,
-        sentAt: Date.now(),
-        configs: accounts
-      }
-      phoneConnection.send({
-        data: response,
-        success: () => {},
-        fail: () => {}
-      })
+    phoneConnection.send({
+      data,
+      success: () => {},
+      fail: () => {}
     })
   },
 
@@ -310,7 +431,8 @@ export default {
   applyTheme(isDarkMode) {
     this.isDarkMode = isDarkMode
     this.theme = isDarkMode ? DARK_THEME : LIGHT_THEME
-    this.themeAction = isDarkMode ? "日间" : "夜间"
+    this.themeAction = isDarkMode ? "light" : "dark"
+    this.showPinEntry(this.pinEntry)
   },
 
   loadCategory() {
@@ -362,6 +484,8 @@ export default {
     this.currentToken = token
     this.currentCategoryLabel = account.category || DEFAULT_CATEGORY
     this.progressColor = this.getProgressColor(token.remaining)
+    this.codeSize = this.getCodeSize(token.code, false)
+    this.dualCodeSize = this.getCodeSize(token.code, true)
 
     if (this.layoutMode === "2" && this.currentAccounts.length > 1) {
       const nextIndex = (this.currentIndex + 1) % this.currentAccounts.length
@@ -369,15 +493,29 @@ export default {
       const next = buildTokenState(nextAccount)
       this.nextToken = next
       this.nextProgressColor = this.getProgressColor(next.remaining)
+      this.nextDualCodeSize = this.getCodeSize(next.code, true)
     }
   },
 
-  getProgressColor(remaining) {
-    if (remaining < 2) {
-      return "#D84315"
+  // The largest size at which a code of this length still fits the 192 px wide screen.
+  getCodeSize(code, dual) {
+    const length = code ? String(code).length : 6
+    if (length <= 6) {
+      return dual ? 38 : 44
     }
-    if (remaining < 5) {
-      return "#F57C00"
+    if (length === 7) {
+      return dual ? 33 : 38
+    }
+    return dual ? 29 : 33
+  },
+
+  getProgressColor(remaining) {
+    // The code itself shows how long it is still valid: green, then yellow, then red.
+    if (remaining <= 5) {
+      return "#E53935"
+    }
+    if (remaining <= 10) {
+      return "#F2A900"
     }
     return "#0F8C6C"
   },
@@ -388,7 +526,7 @@ export default {
     }
     if (event.direction === "left" || event.direction === "right") {
       this.$app.exit()
-    } else if (this.currentAccounts.length < 2) {
+    } else if (this.locked || this.currentAccounts.length < 2) {
       return
     } else if (event.direction === "up") {
       this.switchToken(1)
@@ -404,6 +542,7 @@ export default {
   },
 
   openDetail(id) {
+    tapFeedback()
     router.push({
       uri: "/pages/detail",
       params: { id }
@@ -453,6 +592,7 @@ export default {
   },
 
   openMenu() {
+    tapFeedback()
     router.push({ uri: "/pages/menu" })
   },
 
@@ -604,21 +744,7 @@ export default {
   display: none;
 }
 
-.dual-progress {
-  width: 68%;
-  height: 4px;
-  margin-top: 10px;
-  border-radius: 2px;
-  background-color: #e7ecee;
-}
 
-.dual-progress-fill {
-  height: 4px;
-  border-radius: 2px;
-  transition-property: width, background-color;
-  transition-duration: 1000ms;
-  transition-timing-function: linear;
-}
 
 .dual-countdown {
   margin-top: 6px;
@@ -661,21 +787,7 @@ export default {
   transition-timing-function: ease-out;
 }
 
-.progress-track {
-  width: 76%;
-  height: 4px;
-  margin-top: 16px;
-  border-radius: 2px;
-  background-color: #e7ecee;
-}
 
-.progress-fill {
-  height: 4px;
-  border-radius: 2px;
-  transition-property: width, background-color;
-  transition-duration: 1000ms;
-  transition-timing-function: linear;
-}
 
 .countdown {
   margin-top: 10px;
@@ -726,127 +838,112 @@ export default {
   display: none;
 }
 
-@media (max-width: 120) {
-  .page {
-    padding: 0;
-  }
-
-  .otp-card,
-  .empty-card {
-    width: 88%;
-    padding: 6px;
-    border-radius: 24px;
-  }
-
-  .header-row {
-    width: 100%;
-    flex-direction: column;
-    align-items: center;
-  }
-
-  .title {
-    flex: none;
-    width: 100%;
-    min-width: 0;
-    font-size: 16px;
-    text-align: center;
-  }
-
-  .menu-button {
-    flex-shrink: 0;
-    width: 36px;
-    height: 36px;
-    margin-top: 5px;
-    border-radius: 10px;
-  }
-
-  .menu-button-text {
-    font-size: 12px;
-  }
-
-  .category {
-    margin-top: 5px;
-    text-align: center;
-    font-size: 12px;
-  }
-
-  .issuer {
-    font-size: 16px;
-  }
-
-  .account {
-    margin-top: 2px;
-    font-size: 12px;
-  }
-
-  .code-spaced {
-    display: none;
-  }
-
-  .code-compact {
-    display: flex;
-    margin-top: 10px;
-    font-size: 32px;
-    letter-spacing: 0px;
-  }
-
-  .progress-track {
-    width: 72%;
-    margin-top: 11px;
-  }
-
-  .countdown {
-    margin-top: 7px;
-    font-size: 15px;
-  }
-
-  .page-indicator {
-    font-size: 17px;
-  }
-
-  .dual-issuer {
-    font-size: 15px;
-  }
-
-  .dual-account {
-    font-size: 12px;
-  }
-
-  .dual-code {
-    display: none;
-  }
-
-  .dual-code-compact {
-    display: flex;
-    width: 100%;
-    margin-top: 4px;
-    color: #0f8c6c;
-    font-size: 30px;
-    font-weight: bold;
-    text-align: center;
-    lines: 1;
-    text-overflow: clip;
-  }
-
-  .dual-progress {
-    width: 82%;
-    margin-top: 4px;
-    height: 2px;
-  }
-
-  .dual-progress-fill {
-    height: 2px;
-  }
-
-  .dual-countdown {
-    margin-top: 2px;
-    font-size: 13px;
-  }
-
-  .otp-dual-item {
-    padding: 2px 0;
-  }
+/* Narrow band screen (192 px wide). Upstream keeps these in a max-width media query. */
+.page {
+  padding: 0;
 }
+
+.otp-card,
+.empty-card {
+  width: 96%;
+  padding: 4px;
+  border-radius: 24px;
+}
+
+/* The tap target for the menu is this whole block, not just the visible button. */
+.card-header {
+  padding-bottom: 14px;
+}
+
+.header-row {
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+}
+
+.title {
+  flex: none;
+  width: 100%;
+  min-width: 0;
+  font-size: 16px;
+  text-align: center;
+}
+
+/* A wide pill that is easy to hit. The top margin keeps it clear of the rounded top of the screen. */
+.menu-button {
+  flex-shrink: 0;
+  width: 112px;
+  height: 42px;
+  margin-top: 26px;
+  border-radius: 21px;
+}
+
+.menu-button-text {
+  font-size: 16px;
+}
+
+.category {
+  margin-top: 5px;
+  text-align: center;
+  font-size: 12px;
+}
+
+/* The block is centred in the space under the header; the bottom padding lifts it 20 px
+   so it sits at the visual middle of the screen instead of below it. */
+.otp-single {
+  padding-bottom: 40px;
+}
+
+.code-spaced {
+  display: none;
+}
+
+.code-compact {
+  display: flex;
+  margin-top: 10px;
+  font-size: 44px;
+  letter-spacing: 0px;
+}
+
+
+.countdown {
+  margin-top: 7px;
+  font-size: 15px;
+}
+
+.page-indicator {
+  font-size: 17px;
+}
+
+.dual-code {
+  display: none;
+}
+
+.dual-code-compact {
+  display: flex;
+  width: 100%;
+  margin-top: 4px;
+  color: #0f8c6c;
+  font-size: 38px;
+  font-weight: bold;
+  text-align: center;
+  lines: 1;
+  text-overflow: clip;
+}
+
+
+
+.dual-countdown {
+  margin-top: 2px;
+  font-size: 13px;
+}
+
+/* Each account sits at the top of its half, close to the category label, instead of centred in it. */
+.otp-dual-item {
+  padding: 6px 0 2px;
+  justify-content: flex-start;
+}
+
 
 .menu-backdrop {
   position: absolute;
@@ -924,4 +1021,78 @@ export default {
   font-weight: bold;
 }
 
+/* PIN keypad, sized for the 192 x 490 pill: the title clears the rounded top, the last row the rounded bottom. */
+.pin-view {
+  width: 100%;
+  height: 100%;
+  padding-top: 34px;
+  flex-direction: column;
+  align-items: center;
+}
+
+.pin-title {
+  width: 100%;
+  font-size: 22px;
+  font-weight: bold;
+  text-align: center;
+}
+
+.pin-dots {
+  margin-top: 14px;
+  flex-direction: row;
+  justify-content: center;
+}
+
+.pin-dot {
+  width: 14px;
+  height: 14px;
+  margin: 0 6px;
+  border-radius: 7px;
+}
+
+.pin-message {
+  width: 100%;
+  height: 20px;
+  margin-top: 8px;
+  font-size: 14px;
+  text-align: center;
+}
+
+.pin-pad {
+  width: 186px;
+  margin-top: 10px;
+  flex-direction: column;
+}
+
+.pin-row {
+  width: 186px;
+  height: 66px;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.pin-key {
+  width: 58px;
+  height: 58px;
+  border-radius: 29px;
+  align-items: center;
+  justify-content: center;
+}
+
+.pin-key-empty {
+  background-color: transparent;
+}
+
+.pin-key-text {
+  font-size: 28px;
+  font-weight: bold;
+  text-align: center;
+}
+
+.pin-key-small {
+  font-size: 17px;
+  font-weight: bold;
+  text-align: center;
+}
 </style>

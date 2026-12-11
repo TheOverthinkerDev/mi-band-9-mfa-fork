@@ -1,15 +1,16 @@
 <template>
   <div class="page" onswipe="handleSwipe">
     <div class="card">
-      <text class="title">版权与赞助</text>
-      <text class="line">BandOTP</text>
-      <text class="line">作者：林唯心lin945</text>
-      <text class="line">版本：1.1.1</text>
-      <text class="copy">手机端管理 MFA Secret，手环端离线计算 TOTP 验证码。</text>
-      <text class="copy">教程及赞助二维码请在安卓端版权页查看。</text>
+      <text class="title">About</text>
+      <text class="line">Band OTP</text>
+      <text class="line">Based on BandOTP by lin945</text>
+      <text class="fork">Fork by TheOverthinkerDev</text>
+      <text class="line">Version 1.1.0</text>
+      <text class="copy">Accounts come from your phone. Codes are calculated on the band, offline.</text>
+      <text class="copy">Open source, Apache License 2.0.</text>
       <text class="copyright">Copyright 2026</text>
     </div>
-    <text class="hint">右滑返回</text>
+    <text class="hint">Swipe right: back</text>
   </div>
 </template>
 
@@ -57,6 +58,13 @@ export default {
   margin-top: 14px;
   color: #23322c;
   font-size: 20px;
+  text-align: center;
+}
+
+.fork {
+  margin-top: 6px;
+  color: #66736c;
+  font-size: 14px;
   text-align: center;
 }
 

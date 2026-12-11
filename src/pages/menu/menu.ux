@@ -1,40 +1,61 @@
 <template>
   <div class="page" onswipe="handleSwipe" style="background-color: {{ theme.pageBackground }}">
     <div class="header">
-      <text class="title" style="color: {{ theme.title }}">菜单</text>
-      <text class="hint" style="color: {{ theme.secondary }}">选择一项操作</text>
+      <text class="title" style="color: {{ theme.title }}">Menu</text>
     </div>
 
-    <div class="option-list">
-      <div class="option" onclick="openCategory" style="background-color: {{ theme.cardBackground }}">
-        <text class="option-title" style="color: {{ theme.title }}">分类</text>
-        <text class="option-value" style="color: {{ theme.secondary }}">{{ currentCategory }}</text>
-      </div>
-      <div class="option" onclick="openCopyright" style="background-color: {{ theme.cardBackground }}">
-        <text class="option-title" style="color: {{ theme.title }}">应用介绍与版权</text>
-        <text class="option-value" style="color: {{ theme.secondary }}">查看详情</text>
-      </div>
-      <div class="option" onclick="toggleLayout" style="background-color: {{ theme.cardBackground }}">
-        <text class="option-title" style="color: {{ theme.title }}">首页布局</text>
-        <text class="option-value" style="color: {{ theme.secondary }}">{{ layoutAction }}</text>
-      </div>
-      <div class="option" onclick="toggleTheme" style="background-color: {{ theme.cardBackground }}">
-        <text class="option-title" style="color: {{ theme.title }}">显示模式</text>
-        <text class="option-value" style="color: {{ theme.secondary }}">切换至{{ themeAction }}</text>
-      </div>
-      <div class="option exit-option" onclick="exitApp" style="background-color: {{ theme.exitBackground }}">
-        <text class="option-title exit-text">退出应用</text>
-        <text class="option-value exit-text">关闭 BandOTP</text>
-      </div>
-    </div>
-
-    <text class="back-hint" style="color: {{ theme.secondary }}">右滑返回</text>
+    <list class="option-list">
+      <list-item type="option" class="option-item">
+        <div class="option" onclick="openCategory" style="background-color: {{ theme.cardBackground }}">
+          <text class="option-title" style="color: {{ theme.title }}">Category</text>
+          <text class="option-value" style="color: {{ theme.secondary }}">{{ currentCategory }}</text>
+        </div>
+      </list-item>
+      <list-item type="option" class="option-item">
+        <div class="option" onclick="toggleLayout" style="background-color: {{ theme.cardBackground }}">
+          <text class="option-title" style="color: {{ theme.title }}">Home layout</text>
+          <text class="option-value" style="color: {{ theme.secondary }}">{{ layoutAction }}</text>
+        </div>
+      </list-item>
+      <list-item type="option" class="option-item">
+        <div class="option" onclick="toggleTheme" style="background-color: {{ theme.cardBackground }}">
+          <text class="option-title" style="color: {{ theme.title }}">Theme</text>
+          <text class="option-value" style="color: {{ theme.secondary }}">Switch to {{ themeAction }}</text>
+        </div>
+      </list-item>
+      <list-item type="option" class="option-item">
+        <div class="option" onclick="openPin" style="background-color: {{ theme.cardBackground }}">
+          <text class="option-title" style="color: {{ theme.title }}">PIN lock</text>
+          <text class="option-value" style="color: {{ theme.secondary }}">{{ pinAction }}</text>
+        </div>
+      </list-item>
+      <list-item type="option" class="option-item" if="{{ pinEnabled }}">
+        <div class="option" onclick="turnOffPin" style="background-color: {{ theme.cardBackground }}">
+          <text class="option-title" style="color: {{ theme.title }}">Turn off PIN</text>
+          <text class="option-value" style="color: {{ theme.secondary }}">Asks for the PIN</text>
+        </div>
+      </list-item>
+      <list-item type="option" class="option-item">
+        <div class="option exit-option" onclick="exitApp" style="background-color: {{ theme.exitBackground }}">
+          <text class="option-title exit-text">Exit</text>
+          <text class="option-value exit-text">Close Band OTP</text>
+        </div>
+      </list-item>
+      <list-item type="option" class="option-item">
+        <div class="option" onclick="openCopyright" style="background-color: {{ theme.cardBackground }}">
+          <text class="option-title" style="color: {{ theme.title }}">About</text>
+          <text class="option-value" style="color: {{ theme.secondary }}">View details</text>
+        </div>
+      </list-item>
+    </list>
   </div>
 </template>
 
 <script>
 import router from "@system.router"
 import storage from "@system.storage"
+import { tapFeedback } from "../../common/scripts/feedback"
+import { loadPinState } from "../../common/scripts/pinStore"
 
 const THEME_STORAGE_KEY = "bandotp_dark_mode"
 const CATEGORY_STORAGE_KEY = "bandotp_category"
@@ -58,11 +79,13 @@ const DARK_THEME = {
 
 export default {
   private: {
-    currentCategory: "默认分类",
+    currentCategory: "Default",
     isDarkMode: false,
-    themeAction: "夜间",
+    themeAction: "dark",
     layoutMode: "1",
-    layoutAction: "双卡",
+    layoutAction: "Switch to two cards",
+    pinEnabled: false,
+    pinAction: "Off. Tap to set",
     theme: LIGHT_THEME
   },
 
@@ -71,11 +94,15 @@ export default {
   },
 
   onShow() {
+    loadPinState(state => {
+      this.pinEnabled = !!state
+      this.pinAction = state ? "On. Tap to change" : "Off. Tap to set"
+    })
     storage.get({
       key: CATEGORY_STORAGE_KEY,
-      default: "默认分类",
+      default: "Default",
       success: data => {
-        this.currentCategory = data || "默认分类"
+        this.currentCategory = data || "Default"
       }
     })
   },
@@ -93,9 +120,9 @@ export default {
     })
     storage.get({
       key: CATEGORY_STORAGE_KEY,
-      default: "默认分类",
+      default: "Default",
       success: data => {
-        this.currentCategory = data || "默认分类"
+        this.currentCategory = data || "Default"
       }
     })
     storage.get({
@@ -113,15 +140,16 @@ export default {
   applyTheme(isDarkMode) {
     this.isDarkMode = isDarkMode
     this.theme = isDarkMode ? DARK_THEME : LIGHT_THEME
-    this.themeAction = isDarkMode ? "日间" : "夜间"
+    this.themeAction = isDarkMode ? "light" : "dark"
   },
 
   applyLayout(mode) {
     this.layoutMode = mode
-    this.layoutAction = mode === "1" ? "双卡" : "单卡"
+    this.layoutAction = mode === "1" ? "Switch to two cards" : "Switch to one card"
   },
 
   toggleLayout() {
+    tapFeedback()
     const nextMode = this.layoutMode === "1" ? "2" : "1"
     this.applyLayout(nextMode)
     storage.set({
@@ -131,6 +159,7 @@ export default {
   },
 
   toggleTheme() {
+    tapFeedback()
     const nextDarkMode = !this.isDarkMode
     this.applyTheme(nextDarkMode)
     storage.set({
@@ -140,18 +169,37 @@ export default {
   },
 
   openCategory() {
+    tapFeedback()
     router.push({
       uri: "/pages/category"
     })
   },
 
+  openPin() {
+    tapFeedback()
+    router.push({
+      uri: "/pages/pin",
+      params: { mode: "set" }
+    })
+  },
+
+  turnOffPin() {
+    tapFeedback()
+    router.push({
+      uri: "/pages/pin",
+      params: { mode: "off" }
+    })
+  },
+
   openCopyright() {
+    tapFeedback()
     router.push({
       uri: "/pages/copyright"
     })
   },
 
   exitApp() {
+    tapFeedback()
     this.$app.exit()
   },
 
@@ -164,10 +212,11 @@ export default {
 </script>
 
 <style>
+/* Sized for the 192 x 490 pill: no hint lines, so each row can be tall and nearly full width. */
 .page {
   width: 100%;
   height: 100%;
-  padding: 22px 18px 18px;
+  padding: 26px 8px 0;
   flex-direction: column;
 }
 
@@ -178,43 +227,40 @@ export default {
 }
 
 .title {
-  font-size: 30px;
+  font-size: 26px;
   font-weight: bold;
-  text-align: center;
-}
-
-.hint {
-  margin-top: 5px;
-  font-size: 15px;
   text-align: center;
 }
 
 .option-list {
   flex: 1;
   width: 100%;
-  margin-top: 18px;
-  flex-direction: column;
-  justify-content: center;
+  margin-top: 4px;
+}
+
+.option-item {
+  width: 100%;
+  height: 76px;
 }
 
 .option {
   width: 100%;
-  height: 62px;
-  margin-top: 10px;
-  padding: 10px 16px;
-  border-radius: 18px;
+  height: 68px;
+  margin-top: 8px;
+  padding: 8px 16px;
+  border-radius: 20px;
   flex-direction: column;
   justify-content: center;
 }
 
 .option-title {
-  font-size: 18px;
+  font-size: 19px;
   font-weight: bold;
   text-align: left;
 }
 
 .option-value {
-  margin-top: 3px;
+  margin-top: 2px;
   font-size: 14px;
   text-align: left;
   lines: 1;
@@ -223,11 +269,5 @@ export default {
 
 .exit-text {
   color: #D84315;
-}
-
-.back-hint {
-  margin-top: 12px;
-  font-size: 14px;
-  text-align: center;
 }
 </style>

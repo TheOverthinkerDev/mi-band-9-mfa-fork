@@ -1,0 +1,54 @@
+plugins {
+    id 'com.android.application'
+}
+
+// The band only talks to a phone app with the same package name and the same signing certificate,
+// so every build is signed with release.p12 (the band app is signed with the same key, exported to sign/).
+def keystoreProps = new Properties()
+rootProject.file('keystore.properties').withInputStream { keystoreProps.load(it) }
+
+android {
+    namespace 'ovtk.bandotp'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'ovtk.bandotp'
+        minSdk 31
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+
+    signingConfigs {
+        shared {
+            storeFile rootProject.file(keystoreProps['storeFile'])
+            storePassword keystoreProps['storePassword']
+            keyAlias keystoreProps['keyAlias']
+            keyPassword keystoreProps['storePassword']
+            storeType 'pkcs12'
+        }
+    }
+
+    buildTypes {
+        debug { signingConfig signingConfigs.shared }
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.shared
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+        encoding 'UTF-8'
+    }
+    lint { abortOnError false; checkReleaseBuilds false }
+    applicationVariants.all { variant ->
+        variant.outputs.all { outputFileName = "BandOTP-${variant.versionName}.apk" }
+    }
+}
+
+dependencies {
+    // Xiaomi's wearable SDK: talks to the band through the Mi Fitness app. No other libraries on purpose.
+    implementation files('libs/xms-wearable-lib_1.4_release.aar')
+}

@@ -7,3 +7,8 @@
 .husky/
 /.idea
 /.vscode
+# Signing keys of any kind
+*.pem
+*.p12
+*.jks
+*.keystore
